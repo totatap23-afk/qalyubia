@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>خريطة القليوبية التفاعلية — Story Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#eef2f6;
+  --paper2:#e4ebf1;
+  --card:#ffffff;
+  --bg2:#f8fafc;
+  --ink:#0f2c3f;
+  --olive:#0b7a63;
+  --olive-d:#0a5a49;
+  --clay:#c1852f;
+  --gold:#c1852f;
+  --water:#0f9b7e;
+  --rule:#dbe3ea;
+  --muted:#64798c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Cairo',Tahoma,Arial,sans-serif;
+  font-weight:400;
+  -webkit-font-smoothing:antialiased;
+
+}
+
+/* ---------- masthead ---------- */
+.mast{padding:22px 34px 0}
+.mast-card{
+  background:var(--card);border:1px solid var(--rule);border-radius:16px;
+  padding:16px 24px 15px;position:relative;overflow:hidden;
+  box-shadow:0 1px 2px rgba(15,44,63,.04),0 10px 26px rgba(15,44,63,.06);
+}
+.mast-card::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:4px;
+  background:linear-gradient(90deg,#0b7a63 0%,#0f9b7e 52%,#c1852f 100%);
+}
+.mast-row{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:16px}
+.mark{
+  width:52px;height:52px;flex:none;display:grid;place-items:center;
+  border:1.5px solid var(--olive-d);color:var(--olive-d);
+  font-family:'Amiri',serif;font-size:27px;font-weight:700;
+  border-radius:50% 50% 50% 4px;
+}
+h1{
+  margin:0;font-family:'Amiri',serif;font-weight:700;
+  font-size:40px;line-height:1.05;letter-spacing:-.5px;
+}
+.brand p{margin:6px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.4px}
+
+.figures{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
+.fig{
+  background:#eef7f4;border:1px solid #cfe6e0;border-radius:12px;
+  padding:10px 15px;text-align:center;min-width:90px;
+}
+.fig b{display:block;font-family:'Amiri',serif;font-size:26px;line-height:1;color:var(--olive-d);font-weight:700}
+.fig span{display:block;margin-top:6px;font-size:10.5px;color:var(--muted);letter-spacing:.6px}
+
+.rule{height:1px;background:var(--rule);margin:20px 0 0}
+.rule.thick{height:3px;background:var(--olive-d);margin-top:3px}
+
+/* ---------- stage ---------- */
+.stage{
+  display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;
+  padding:14px 34px 0;align-items:start;
+}
+
+/* map mount */
+.mount{
+  background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:10px;
+  box-shadow:0 1px 2px rgba(15,44,63,.04),0 10px 26px rgba(15,44,63,.06);
+}
+#map{height:calc(100vh - 320px);min-height:440px;background:#e9eff4;border-radius:10px}
+.caption{
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:11px 2px 0;font-size:11.5px;color:var(--muted);
+}
+.caption em{font-family:'Amiri',serif;font-style:normal;font-size:14px;color:var(--ink)}
+
+/* leaflet overrides */
+.leaflet-container{font-family:'Cairo',sans-serif}
+.leaflet-control-attribution{
+  background:rgba(238,242,246,.93)!important;color:var(--muted)!important;
+  font-size:9.5px!important;direction:ltr;border-top:1px solid var(--rule);
+}
+.leaflet-control-zoom a{
+  background:var(--paper)!important;color:var(--ink)!important;
+  border-color:var(--rule)!important;font-weight:400!important;
+}
+.leaflet-control-zoom a:hover{background:var(--paper2)!important}
+.leaflet-control-scale-line{
+  background:rgba(238,242,246,.9);border-color:var(--muted);color:var(--ink);
+  font-size:9.5px;padding:1px 4px;
+}
+.citylabel{
+  background:none;border:0;box-shadow:none;padding:0;
+  font-family:'Cairo',sans-serif;font-size:11px;font-weight:600;color:#0f2c3f;
+  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;
+  white-space:nowrap;
+}
+.citylabel::before{display:none}
+.leaflet-popup-content-wrapper{
+  background:var(--paper);color:var(--ink);border-radius:2px;
+  border:1px solid var(--rule);box-shadow:0 6px 18px rgba(20,32,42,.20);
+}
+.leaflet-popup-tip{background:var(--paper);border:1px solid var(--rule)}
+.leaflet-popup-content{margin:11px 14px;font-size:12.5px;line-height:1.75}
+.leaflet-popup-content b{font-family:'Amiri',serif;font-size:16px;display:block;margin-bottom:3px;color:var(--olive-d)}
+
+/* legend on map */
+.legend{
+  position:absolute;left:14px;top:14px;z-index:600;
+  background:rgba(238,242,246,.96);border:1px solid var(--rule);
+  padding:11px 13px;min-width:158px;
+}
+.legend h4{
+  margin:0 0 9px;font-size:10px;letter-spacing:1.1px;color:var(--muted);
+  font-weight:600;text-transform:uppercase;
+}
+.legend div{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px;color:#22384a}
+.legend div:last-child{margin-bottom:0}
+.sw{width:16px;height:0;border-top-width:2px;border-top-style:solid;flex:none}
+.sw.sq{height:9px;border:0;border-radius:1px}
+
+/* ---------- rail ---------- */
+.rail{
+  background:var(--card);border:1px solid var(--rule);
+  border-radius:16px;padding:2px 18px;
+  box-shadow:0 1px 2px rgba(15,44,63,.04),0 10px 26px rgba(15,44,63,.06);
+}
+.block{padding:9px 0;border-bottom:1px solid #e7eef5}
+.block:last-child{border-bottom:0}
+.eyebrow{
+  margin:0 0 9px;font-size:10px;letter-spacing:1.4px;color:var(--muted);
+  font-weight:600;
+}
+.searchrow{
+  display:flex;align-items:center;gap:9px;border:1px solid var(--rule);
+  background:var(--bg2);border-radius:10px;padding:9px 11px;transition:.15s;
+}
+.searchrow:focus-within{border-color:#0b7a63;background:#fff;box-shadow:0 0 0 3px rgba(11,122,99,.14)}
+.searchrow svg{flex:none;opacity:.55}
+#q{
+  flex:1;border:0;background:none;outline:none;font-family:inherit;font-size:13.5px;
+  color:var(--ink);padding:2px 0;
+}
+#q::placeholder{color:#93a6b6}
+
+.layers{list-style:none;margin:0;padding:0}
+.layers li{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dotted #e7eef5;font-size:13px;cursor:pointer}
+.layers li:last-child{border-bottom:0}
+.layers input{
+  appearance:none;width:15px;height:15px;flex:none;
+  border:1.4px solid #8ea3b3;background:#fff;border-radius:2px;cursor:pointer;position:relative;margin:0;
+}
+.layers input:checked{background:var(--olive);border-color:var(--olive)}
+.layers input:checked::after{
+  content:"";position:absolute;inset:0;margin:auto;width:7px;height:7px;background:var(--paper);
+  clip-path:polygon(14% 48%,0 62%,38% 100%,100% 22%,86% 8%,36% 72%);
+}
+.layers .nm{flex:1}
+.layers .ct{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.cities{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cities li{
+  display:flex;align-items:center;gap:7px;padding:6px 9px;margin:0;
+  border:1px solid #e7eef5;background:var(--bg2);border-radius:9px;
+  font-size:12.5px;color:#33475b;cursor:pointer;transition:.15s;
+}
+.cities li:hover{background:#eef7f4;border-color:#9ed4c6}
+.cities li.active{background:#e2f4ee;border-color:#0b7a63;color:#0a5a49;font-weight:600}
+.cities .dot{width:8px;height:8px;border-radius:50%;background:#0b7a63;flex:none}
+.cities .nm{flex:1}
+.cities li.hide{display:none}
+
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{
+  border:1px solid var(--rule);background:#fff;color:#33475b;cursor:pointer;
+  font-family:inherit;font-size:11.5px;padding:6px 11px;border-radius:2px;transition:.15s;
+}
+.tab:hover{border-color:var(--olive)}
+.tab.on{background:var(--olive-d);border-color:var(--olive-d);color:#eef2f6}
+
+.note{margin:0;font-size:10.5px;line-height:1.8;color:var(--muted)}
+.note b{color:#33475b;font-weight:600}
+
+/* ---------- footer strip ---------- */
+.strip{
+  margin:26px 34px 0;border-top:1px solid var(--rule);padding:11px 0 26px;
+  display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  font-size:10.5px;color:var(--muted);letter-spacing:.5px;
+}
+#coords{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+
+/* toast */
+#toast{
+  position:fixed;right:50%;transform:translate(50%,26px);bottom:0;
+  background:var(--ink);color:var(--paper);padding:10px 20px;font-size:12.5px;
+  border-radius:2px;opacity:0;pointer-events:none;transition:.28s;z-index:2000;
+  box-shadow:0 10px 26px rgba(0,0,0,.22);
+}
+#toast.show{opacity:1;transform:translate(50%,0)}
+
+@media (max-width:1020px){
+  .stage{grid-template-columns:1fr;padding:18px}
+  .mast{padding:20px 18px 0}
+  h1{font-size:30px}
+  .figures{border:0;flex-wrap:wrap}
+  .fig{padding:8px 12px;min-width:78px}
+  #map{height:60vh;min-height:380px}
+  .strip{margin:18px 18px 0}
+}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="mast-card">
+  <div class="mast-row">
+    <div class="brand">
+      <div class="mark">ق</div>
+      <div>
+        <h1>خريطة القليوبية التفاعلية</h1>
+        <p>Story Map · رأس دلتا النيل · جمهورية مصر العربية</p>
+      </div>
+    </div>
+    <div class="figures">
+      <div class="fig"><b id="fCities">10</b><span>مدن ومراكز</span></div>
+      <div class="fig"><b id="fLayers">5</b><span>طبقات</span></div>
+      <div class="fig"><b>ADM1</b><span>مستوى الحدود</span></div>
+      <div class="fig"><b>EG-KB</b><span>رمز النطاق</span></div>
+    </div>
+  </div>
+  </div>
+</header>
+
+<div class="stage">
+
+  <section>
+    <div class="mount" style="position:relative">
+      <div id="map"></div>
+      <div class="legend">
+        <h4>مفتاح الخريطة</h4>
+        <div><span class="sw" style="border-color:#0a5a49"></span> حدود المحافظة</div>
+        <div><span class="sw sq" style="background:#0b7a63"></span> المدن والمراكز</div>
+        <div><span class="sw" style="border-color:#0f9b7e"></span> النيل وفرع دمياط</div>
+        <div><span class="sw" style="border-color:#9fd9cb;border-top-style:dashed"></span> الترع والمصارف</div>
+        <div><span class="sw" style="border-color:#c1852f"></span> الطرق الرئيسية</div>
+      </div>
+    </div>
+    <div class="caption">
+      <span><em>شكل (١)</em> — النطاق الإداري لمحافظة القليوبية ومواقع مدنها الرئيسية</span>
+      <span>مرّر المؤشر فوق المدينة لعرض اسمها، واضغط لعرض بياناتها</span>
+    </div>
+  </section>
+
+  <aside class="rail">
+
+    <div class="block">
+      <p class="eyebrow">البحث في الخريطة</p>
+      <div class="searchrow">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" placeholder="اسم المدينة أو المركز…" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="block">
+      <p class="eyebrow">المدن والمراكز</p>
+      <ul class="cities" id="cities"></ul>
+    </div>
+
+    <div class="block">
+      <p class="eyebrow">طبقات البيانات</p>
+      <ul class="layers" id="layers"></ul>
+    </div>
+
+    <div class="block">
+      <p class="eyebrow">خلفية الخريطة</p>
+      <div class="tabs" id="tabs"></div>
+    </div>
+
+    <div class="block">
+      <p class="note">
+        <b>المصادر:</b> الحدود من geoBoundaries (ADM1 – EG-KB)، والمدن من
+        OpenStreetMap، والأنهار والطرق من Natural Earth ١:١٠ مليون.
+      </p>
+    </div>
+
+  </aside>
+
+</div>
+
+<div class="strip">
+  <span id="coords">الإحداثيات: —</span>
+  <span>مقياس الرسم ظاهر أسفل الخريطة</span>
+  <span>خريطة القليوبية · Story Map · ٢٠٢٦</span>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const BOUNDARY = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"محافظة القليوبية","nameEn":"Qalyubia"},"geometry":{"type":"Polygon","coordinates":[[[31.2311698,30.093036],[31.3075229,30.1311783],[31.3937649,30.1553431],[31.4121895,30.1573987],[31.4318028,30.1584265],[31.4835106,30.1666484],[31.5924734,30.1721293],[31.6158508,30.1889127],[31.630124,30.1979663],[31.5147287,30.2374535],[31.4096281,30.2884804],[31.3778984,30.2888286],[31.3576145,30.3194559],[31.3589195,30.3546313],[31.2789568,30.4381515],[31.3239358,30.5269815],[31.3576701,30.5581873],[31.3532972,30.5684077],[31.2945745,30.5581873],[31.2723974,30.5745933],[31.2465453,30.5746206],[31.245049,30.5733316],[31.2439464,30.571234],[31.243149,30.5700777],[31.2420159,30.5680541],[31.2416381,30.5658498],[31.2419319,30.5636815],[31.2428133,30.5609711],[31.2446599,30.5581884],[31.2461288,30.5566344],[31.2481853,30.5545021],[31.2516687,30.5517914],[31.2556138,30.549912],[31.2575863,30.5483579],[31.2576687,30.5461638],[31.2575024,30.5440567],[31.2559915,30.5419602],[31.2541868,30.5408758],[31.2506195,30.5408758],[31.2482273,30.5412012],[31.245919,30.5422494],[31.2435687,30.5432976],[31.2406729,30.5449964],[31.2385744,30.5459362],[31.2357625,30.5467314],[31.2336641,30.5479603],[31.2313977,30.5495144],[31.2291734,30.5494783],[31.2266972,30.5489361],[31.2240532,30.5478157],[31.2224164,30.5450326],[31.2217449,30.5427193],[31.221577,30.5400806],[31.2221226,30.5364297],[31.22292,30.5331402],[31.2241791,30.5290914],[31.2248506,30.5258016],[31.2250605,30.5230541],[31.2246109,30.5200081],[31.2239093,30.5169457],[31.2233817,30.5136538],[31.2219967,30.5113036],[31.2198563,30.5083387],[31.2174641,30.5059522],[31.2145617,30.5037076],[31.2129624,30.5023567],[31.2110429,30.5010705],[31.2088605,30.5001303],[31.2060066,30.4996602],[31.202775,30.4986477],[31.1992916,30.4974182],[31.197361,30.4961887],[31.1945071,30.4949591],[31.1915274,30.4935849],[31.1887154,30.4911619],[31.1861973,30.4896068],[31.1838051,30.4881963],[31.1824621,30.4870028],[31.1813289,30.4850498],[31.17986,30.4830606],[31.1787269,30.480782],[31.1778035,30.478648],[31.1767124,30.4757183],[31.1763346,30.4722096],[31.1762087,30.4698223],[31.1759569,30.4671454],[31.175789,30.4655538],[31.1759989,30.462696],[31.1762927,30.4591869],[31.1754953,30.4569077],[31.1740263,30.4550265],[31.1715922,30.4530728],[31.167773,30.451083],[31.1649611,30.4499614],[31.1619393,30.4488398],[31.1562316,30.4472117],[31.1531678,30.4464518],[31.1479605,30.4457446],[31.1444182,30.4451983],[31.141646,30.4446175],[31.1393491,30.4438865],[31.1377245,30.4436729],[31.1352738,30.4426758],[31.1321214,30.4421577],[31.1300839,30.4412349],[31.1271722,30.4399622],[31.1258146,30.4386637],[31.1256363,30.4376904],[31.1251406,30.4365271],[31.1252783,30.4350788],[31.1256087,30.4330371],[31.1265725,30.4310427],[31.1275638,30.4293332],[31.1285,30.4279561],[31.1300145,30.425938],[31.1307912,30.4247557],[31.1318055,30.4235739],[31.1329883,30.4224476],[31.1342825,30.4202393],[31.1344477,30.4186959],[31.1347231,30.4163688],[31.134597,30.4140628],[31.1338816,30.4088609],[31.1332589,30.4034794],[31.1311809,30.3995424],[31.1280647,30.3963204],[31.1247499,30.3955635],[31.1209475,30.3967409],[31.1183151,30.3997682],[31.1173402,30.4022909],[31.1163652,30.4064112],[31.1144153,30.4117926],[31.1125629,30.4158284],[31.1089555,30.4198641],[31.1060306,30.4215456],[31.1022283,30.4221341],[31.0969635,30.4216296],[31.094774,30.4196999],[31.0940386,30.4173418],[31.0947211,30.413222],[31.0973535,30.4089338],[31.1034957,30.4049818],[31.1083705,30.4011137],[31.1110453,30.3967596],[31.1118634,30.3952182],[31.1116947,30.3930406],[31.1099221,30.3892217],[31.1075776,30.385655],[31.10483,30.382153],[31.1010382,30.3779924],[31.0989985,30.3756727],[31.0981206,30.3732021],[31.0969728,30.3708011],[31.0964055,30.366745],[31.0946667,30.3641963],[31.093086,30.3630893],[31.0900413,30.3623402],[31.0864339,30.362929],[31.0777568,30.367051],[31.0744419,30.3690699],[31.071907,30.371341],[31.0690797,30.3752103],[31.0658623,30.3762197],[31.0627693,30.3762998],[31.0587451,30.3743692],[31.0561127,30.3722663],[31.0548452,30.3693222],[31.0551377,30.3671351],[31.0570876,30.3635179],[31.0613775,30.3596482],[31.0683972,30.3550211],[31.0735645,30.3514876],[31.0760994,30.3491318],[31.0778543,30.3459346],[31.0793037,30.3415978],[31.0812743,30.3371951],[31.083546,30.3342492],[31.0882616,30.3319873],[31.0917621,30.3310557],[31.0949161,30.329358],[31.0988964,30.3282037],[31.1021619,30.3268454],[31.1048841,30.3251905],[31.1071362,30.3228986],[31.1087605,30.3182492],[31.1079545,30.3126944],[31.1056852,30.3072234],[31.1027158,30.3028464],[31.0977435,30.298385],[31.0941361,30.2940918],[31.0914062,30.2913137],[31.0894563,30.2886198],[31.0885259,30.2852867],[31.0889336,30.2820609],[31.0903561,30.280434],[31.091972,30.2785603],[31.0936487,30.2765802],[31.096476,30.2748121],[31.1015458,30.2736333],[31.1061724,30.2728531],[31.1115879,30.2711914],[31.1144952,30.2690061],[31.1164144,30.2663805],[31.1169372,30.2641029],[31.1149102,30.2595274],[31.1117632,30.2541719],[31.1075906,30.2485384],[31.1052507,30.2452537],[31.1048378,30.2441631],[31.1047467,30.2421071],[31.10474,30.2387772],[31.1067131,30.2349777],[31.1076863,30.2332604],[31.1088834,30.2317127],[31.109356,30.2297917],[31.1088982,30.2279074],[31.1090172,30.2265205],[31.1093817,30.2245667],[31.110204,30.2222671],[31.1103251,30.2184666],[31.1125675,30.2141282],[31.1170685,30.2098014],[31.1203482,30.2080905],[31.1233097,30.2046683],[31.1255298,30.2010258],[31.1280667,30.1956776],[31.1290251,30.1943815],[31.1322717,30.1899068],[31.1358693,30.1849767],[31.1388527,30.1788328],[31.1406954,30.1739781],[31.1423975,30.1709431],[31.1465366,30.1659521],[31.1510025,30.1608667],[31.1545969,30.1574762],[31.158736,30.1512602],[31.1616769,30.146174],[31.1652714,30.1430656],[31.17148,30.138921],[31.1789957,30.1355298],[31.1845508,30.1336458],[31.1946806,30.1309139],[31.1998,30.1286529],[31.2050283,30.1262977],[31.2113458,30.1236598],[31.2146135,30.1199854],[31.2179901,30.1132017],[31.220931,30.1082078],[31.2244166,30.1024597],[31.2282289,30.097371],[31.2311698,30.093036]]]}}]};
+const CITIES   = [{"name":"بنها","lat":30.4625,"lon":31.18406},{"name":"شبرا الخيمة","lat":30.1286,"lon":31.24222},{"name":"قليوب","lat":30.17888,"lon":31.20644},{"name":"القناطر الخيرية","lat":30.19662,"lon":31.13391},{"name":"طوخ","lat":30.35405,"lon":31.20098},{"name":"كفر شكر","lat":30.54783,"lon":31.25944},{"name":"شبين القناطر","lat":30.31253,"lon":31.3176},{"name":"الخانكة","lat":30.21303,"lon":31.36573},{"name":"الخصوص","lat":30.15973,"lon":31.31422},{"name":"العبور","lat":30.1914,"lon":31.45055}];
+const RIVER    = [[[30.12385,31.23691],[30.13337,31.23406],[30.14106,31.22845],[30.1461,31.21852],[30.15009,31.17945],[30.15587,31.16627],[30.17532,31.14527],[30.18899,31.11793],[30.20665,31.09327],[30.2117,31.08115],[30.2215,31.06756],[30.22374,31.05958],[30.22175,31.05079],[30.21227,31.03688],[30.20942,31.02923],[30.20966,31.00872],[30.2152,30.99098],[30.22565,30.97861],[30.2405,30.97389],[30.26289,30.97275],[30.2733,30.96974],[30.2777,30.96339],[30.28022,30.96217],[30.28498,30.95045],[30.28795,30.93914],[30.29104,30.9297],[30.29169,30.92677],[30.30569,30.91993],[30.31578,30.91798],[30.32697,30.91822],[30.33605,30.91676],[30.33979,30.90927]],[[30.17532,31.14527],[30.19241,31.13421],[30.21536,31.11525],[30.22683,31.11109],[30.25499,31.11085],[30.27082,31.10792],[30.2777,31.1006],[30.32229,31.10402],[30.33234,31.10361],[30.34394,31.09278],[30.36054,31.06682],[30.37458,31.05576],[30.36998,31.07773],[30.37014,31.08693],[30.37458,31.09734],[30.38239,31.10654],[30.38854,31.10743],[30.39436,31.10475],[30.40123,31.10361],[30.41271,31.10345],[30.41621,31.10109],[30.41572,31.10198],[30.4149,31.11109],[30.41096,31.11907],[30.40412,31.12233],[30.40265,31.12501],[30.4149,31.1316],[30.42841,31.13494],[30.43785,31.13437],[30.44623,31.13575],[30.45649,31.14527],[30.46125,31.15455],[30.46393,31.17132],[30.46955,31.17945],[30.47496,31.18059],[30.482,31.17921],[30.48806,31.17897],[30.49059,31.18312],[30.49173,31.18417],[30.49742,31.1998],[30.51793,31.22779],[30.52411,31.22779],[30.53156,31.2221],[30.54186,31.22014],[30.55211,31.22193],[30.55952,31.22779],[30.55838,31.23341],[30.55219,31.24],[30.5478,31.24895],[30.55207,31.26181],[30.56497,31.25099],[30.58824,31.25351],[30.63398,31.26865],[30.66091,31.27027],[30.70686,31.25839]],[[30.00776,31.22088],[30.11461,31.2374],[30.12385,31.23691]]];
+const CANAL    = [[[30.12067,31.23756],[30.12218,31.24391],[30.12287,31.26962],[30.13142,31.29697],[30.15392,31.31292],[30.18513,31.3222],[30.32624,31.4048],[30.33116,31.41074],[30.35688,31.45143],[30.38215,31.51466]]];
+const ROADS    = [[[30.7171,31.22922],[30.7171,31.20035]],[[30.69236,31.05599],[30.65524,31.08074],[30.63874,31.09724]],[[30.61812,31.46019],[30.62224,31.44781],[30.64699,31.40657],[30.66761,31.38182],[30.69648,31.34058],[30.71298,31.29934]],[[30.58512,31.50968],[30.60574,31.48081],[30.61812,31.46019]],[[30.65936,31.00238],[30.65111,30.99413],[30.62636,30.99825],[30.60574,31.0065],[30.57687,31.01063]],[[30.63874,31.09724],[30.60987,31.12199],[30.55213,31.14673]],[[30.57275,31.51793],[30.57275,31.48906],[30.56037,31.46431],[30.53975,31.40657],[30.51501,31.34883]],[[30.46139,31.18385],[30.49026,31.20035],[30.51088,31.2251],[30.52738,31.23747],[30.54388,31.26222],[30.5645,31.25809],[30.60162,31.26634],[30.65524,31.27871],[30.68411,31.27871]],[[30.55213,31.14673],[30.50676,31.17148],[30.47789,31.1756],[30.46139,31.18385]],[[30.51501,31.34883],[30.49851,31.33233],[30.49851,31.31583],[30.49026,31.29934],[30.48614,31.28284],[30.46964,31.26634],[30.45726,31.23747],[30.45726,31.2086],[30.46139,31.18385]],[[30.55213,31.01475],[30.52325,31.01888],[30.49851,31.01063],[30.45726,31.03537],[30.42839,31.0395]],[[30.42839,31.0395],[30.3954,31.04362],[30.3624,31.0395],[30.32528,31.05187],[30.31291,31.06012]],[[30.40777,31.53855],[30.3954,31.50968],[30.3459,31.4107],[30.33353,31.39832],[30.29641,31.38182]],[[30.29641,31.38182],[30.27991,31.36945],[30.26754,31.34883]],[[30.31291,31.06012],[30.26754,31.08074],[30.23867,31.08487],[30.20155,31.10961],[30.1933,31.12611]],[[30.16031,31.03125],[30.16855,31.0065],[30.16855,30.99413],[30.2098,30.95701],[30.2263,30.93639],[30.25104,30.92401]],[[30.17268,31.50556],[30.15618,31.43132]],[[30.46139,31.18385],[30.44901,31.1921],[30.32941,31.2086],[30.30054,31.19623],[30.25104,31.2086],[30.20155,31.21272],[30.14381,31.22922]],[[30.26754,31.34883],[30.25104,31.33646],[30.2263,31.32408],[30.17268,31.30346],[30.13968,31.28696],[30.11081,31.27459]],[[30.09019,31.53855],[30.09019,31.50556],[30.08607,31.48081],[30.07782,31.43544],[30.08194,31.40245],[30.08194,31.3777],[30.08194,31.32821],[30.06957,31.26634]],[[30.15618,31.43132],[30.13968,31.3777],[30.11494,31.33233],[30.09432,31.30758],[30.06957,31.26634]],[[30.06957,31.26634],[30.06544,31.25809]],[[30.06544,31.25809],[30.05307,31.23747]],[[30.14381,31.22922],[30.13556,31.24159],[30.12319,31.24572],[30.06544,31.24159],[30.05307,31.23747]],[[30.05307,31.23747],[30.0407,31.21685]],[[30.0407,31.21685],[30.01595,31.21272]],[[30.10669,30.91164],[30.09432,30.93639],[30.08194,30.99413],[30.06957,31.01888],[30.05307,31.05187],[30.02832,31.06837],[30.0242,31.09724]],[[30.05307,31.23747],[30.01595,31.25809]]];
+
+const toastEl = document.getElementById('toast');
+let toastT;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>toastEl.classList.remove('show'), 2600);
+}
+
+const map = L.map('map', {zoomControl:true, attributionControl:true});
+map.zoomControl.setPosition('bottomleft');
+
+const base = {
+  light: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{
+    maxZoom:16, attribution:'Tiles &copy; Esri — Esri, DeLorme, HERE'}),
+  street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19, attribution:'&copy; OpenStreetMap contributors'}),
+  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+    maxZoom:19, attribution:'Tiles &copy; Esri'}),
+  topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{
+    maxZoom:17, attribution:'&copy; OpenStreetMap, SRTM | OpenTopoMap'})
+};
+base.light.addTo(map);
+
+L.control.scale({metric:true, imperial:false, position:'bottomleft'}).addTo(map);
+
+// --- layers -------------------------------------------------------------
+const gBorder = L.geoJSON(BOUNDARY, {
+  style:{color:'#0a5a49', weight:1.7, fillColor:'#0b7a63', fillOpacity:0.07}
+}).bindPopup('<b>محافظة القليوبية</b>النطاق الإداري كما ورد في قاعدة geoBoundaries (مستوى ADM1).');
+
+const gCities = L.layerGroup();
+CITIES.forEach(function(c, i){
+  const m = L.circleMarker([c.lat, c.lon], {
+    radius:5.5, color:'#eef2f6', weight:1.8,
+    fillColor:'#0b7a63', fillOpacity:1
+  });
+  const DIR = {'القناطر الخيرية':'left','قليوب':'left','شبرا الخيمة':'bottom','بنها':'right','الخصوص':'bottom'};
+  const dir = DIR[c.name] || 'right';
+  const off = dir === 'bottom' ? [0,8] : (dir === 'left' ? [-9,0] : [9,0]);
+  m.bindTooltip(c.name, {permanent:true, direction:dir, offset:off, className:'citylabel'});
+  m.bindPopup('<b>' + c.name + '</b>مركز إداري داخل محافظة القليوبية.<br>' +
+    c.lat.toFixed(4) + '° شمالًا، ' + c.lon.toFixed(4) + '° شرقًا');
+  m.addTo(gCities);
+});
+
+const gRiver = L.layerGroup();
+RIVER.forEach(function(seg){
+  L.polyline(seg, {color:'#0f9b7e', weight:3, opacity:.85})
+    .bindPopup('<b>نهر النيل وفرع دمياط</b>المجرى الرئيسي الذي يشكّل العمود الفقري لمحافظة القليوبية.')
+    .addTo(gRiver);
+});
+
+const gCanal = L.layerGroup();
+CANAL.forEach(function(seg){
+  L.polyline(seg, {color:'#9fd9cb', weight:1.6, dashArray:'5 4', opacity:.9})
+    .bindPopup('<b>الترع والمصارف</b>شبكة الري المنقولة من قاعدة Natural Earth.')
+    .addTo(gCanal);
+});
+
+const gRoads = L.layerGroup();
+ROADS.forEach(function(seg){
+  L.polyline(seg, {color:'#c1852f', weight:1.4, opacity:.85})
+    .bindPopup('<b>الطرق الرئيسية</b>المحاور المرورية المنقولة من قاعدة Natural Earth.')
+    .addTo(gRoads);
+});
+
+const defs = [
+  {id:'b', name:'حدود المحافظة', layer:gBorder,  on:true},
+  {id:'c', name:'المدن والمراكز', layer:gCities, on:true},
+  {id:'r', name:'النيل وفرع دمياط', layer:gRiver, on:true},
+  {id:'n', name:'الترع والمصارف',  layer:gCanal, on:false},
+  {id:'d', name:'الطرق الرئيسية',  layer:gRoads, on:false}
+];
+
+const list = document.getElementById('layers');
+defs.forEach(function(d){
+  const li = document.createElement('li');
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = d.on; cb.id = 'ly-' + d.id;
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.name;
+  li.appendChild(cb); li.appendChild(nm);
+  li.addEventListener('click', function(e){
+    if (e.target !== cb) cb.checked = !cb.checked;
+    toggle(d, cb.checked);
+  });
+  list.appendChild(li);
+  if (d.on) d.layer.addTo(map);
+});
+
+function toggle(d, on){
+  if (on) d.layer.addTo(map); else map.removeLayer(d.layer);
+  toast((on ? 'إظهار: ' : 'إخفاء: ') + d.name);
+}
+
+// --- basemaps -----------------------------------------------------------
+const bmDefs = [
+  {id:'light',  name:'فاتحة',        layer:base.light},
+  {id:'street', name:'شوارع',        layer:base.street},
+  {id:'sat',    name:'أقمار صناعية', layer:base.sat},
+  {id:'topo',   name:'تضاريس',       layer:base.topo}
+];
+let current = 'light';
+const tabs = document.getElementById('tabs');
+bmDefs.forEach(function(b){
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (b.id === current ? ' on' : '');
+  btn.textContent = b.name;
+  btn.dataset.id = b.id;
+  btn.addEventListener('click', function(){
+    map.removeLayer(base[current]);
+    current = b.id;
+    base[current].addTo(map);
+    Array.prototype.forEach.call(tabs.children, function(t){
+      t.classList.toggle('on', t.dataset.id === current);
+    });
+    toast('الخلفية: ' + b.name);
+  });
+  tabs.appendChild(btn);
+});
+
+// --- extent, search, readouts ------------------------------------------
+const borderBounds = gBorder.getBounds();
+function fitAll(){ map.fitBounds(borderBounds, {padding:[26,26]}); }
+fitAll();
+
+// --- city list ----------------------------------------------------------
+const cityUl = document.getElementById('cities');
+
+function matches(c, v){ return c.name.indexOf(v) !== -1; }
+
+function goCity(c, li){
+  map.flyTo([c.lat, c.lon], 12, {duration:0.75});
+  Array.prototype.forEach.call(cityUl.children, function(x){ x.classList.remove('active'); });
+  if (li) li.classList.add('active');
+  setTimeout(function(){
+    gCities.eachLayer(function(m){
+      const ll = m.getLatLng();
+      if (Math.abs(ll.lat - c.lat) < 1e-6 && Math.abs(ll.lng - c.lon) < 1e-6) m.openPopup();
+    });
+  }, 800);
+  toast('الانتقال إلى: ' + c.name);
+}
+
+CITIES.forEach(function(c){
+  const li = document.createElement('li');
+  const dot = document.createElement('span'); dot.className = 'dot';
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = c.name;
+  li.appendChild(dot); li.appendChild(nm);
+  li.addEventListener('click', function(){ goCity(c, li); });
+  cityUl.appendChild(li);
+});
+
+const input = document.getElementById('q');
+input.addEventListener('input', function(){
+  const v = input.value.trim();
+  Array.prototype.forEach.call(cityUl.children, function(li){
+    const name = li.querySelector('.nm').textContent;
+    li.classList.toggle('hide', v !== '' && name.indexOf(v) === -1);
+  });
+});
+input.addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){
+    const v = input.value.trim();
+    if (!v){ fitAll(); return; }
+    const hit = CITIES.filter(function(c){ return matches(c, v); })[0];
+    if (hit){
+      const li = Array.prototype.filter.call(cityUl.children, function(x){
+        return x.querySelector('.nm').textContent === hit.name;
+      })[0];
+      goCity(hit, li);
+    } else {
+      toast('لا يوجد مركز بهذا الاسم');
+    }
+  }
+});
+
+const coordsEl = document.getElementById('coords');
+map.on('mousemove', function(e){
+  coordsEl.textContent = 'الإحداثيات: ' + e.latlng.lat.toFixed(5) + '° N, ' + e.latlng.lng.toFixed(5) + '° E';
+});
+map.on('mouseout', function(){ coordsEl.textContent = 'الإحداثيات: —'; });
+
+document.getElementById('fCities').textContent = CITIES.length;
+document.getElementById('fLayers').textContent = defs.length;
+
+setTimeout(function(){ map.invalidateSize(); fitAll(); }, 350);
+</script>
+</body>
+</html>
